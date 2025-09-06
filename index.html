@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>AI-Enabled Loan Underwriting Agent – MVP</title>
+	<link rel="stylesheet" href="styles.css">
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+	<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+	<header class="app-header">
+		<div class="brand">
+			<span class="material-icons">account_balance</span>
+			<span>Shrey Grameen Loan</span>
+		</div>
+		<div class="controls">
+			<select id="languageSelect" aria-label="Language">
+				<option value="en">English</option>
+				<option value="hi">हिन्दी</option>
+				<option value="ta">தமிழ்</option>
+			</select>
+			<button id="ttsToggle" class="secondary"><span class="material-icons">volume_up</span><span data-i18n="voice_on">Voice On</span></button>
+		</div>
+	</header>
+
+	<nav class="tabs" role="tablist">
+		<button class="tab active" data-tab="home"><span class="material-icons">home</span><span data-i18n="home">Home</span></button>
+		<button class="tab" data-tab="flow"><span class="material-icons">smartphone</span><span data-i18n="journey">Journey</span></button>
+		<button class="tab" data-tab="decision" disabled><span class="material-icons">psychology</span><span data-i18n="decision">Decision</span></button>
+		<button class="tab" data-tab="repay" disabled><span class="material-icons">event</span><span data-i18n="repayment">Repayment</span></button>
+		<button class="tab" data-tab="info"><span class="material-icons">info</span><span data-i18n="app_info">App Info</span></button>
+	</nav>
+
+	<main>
+		<section id="home" class="panel active hero" aria-labelledby="home-tab">
+			<div class="hero-left">
+				<h1 data-i18n="welcome">Apply for a Loan</h1>
+				<p data-i18n="intro">Simple steps, your language, with voice help.</p>
+				<button id="startApply" class="primary big">
+					<span class="material-icons">mic</span>
+					<span data-i18n="start_apply">Start Application</span>
+				</button>
+			</div>
+			<div class="hero-right">
+				<span class="material-icons hero-icon">volunteer_activism</span>
+				<span class="material-icons hero-icon">emoji_people</span>
+				<span class="material-icons hero-icon">landscape</span>
+			</div>
+		</section>
+
+		<section id="flow" class="panel">
+			<h2 data-i18n="journey_title">Loan Journey</h2>
+			<div class="stepper">
+				<div class="step active" data-step="otp"><span>1</span><em data-i18n="step_otp">Mobile OTP</em></div>
+				<div class="step" data-step="finger"><span>2</span><em data-i18n="step_finger">Fingerprint</em></div>
+				<div class="step" data-step="kyc"><span>3</span><em data-i18n="step_kyc">Aadhaar & PAN</em></div>
+				<div class="step" data-step="selfie"><span>4</span><em data-i18n="step_selfie">Selfie</em></div>
+				<div class="step" data-step="apply"><span>5</span><em data-i18n="step_apply">Loan Details</em></div>
+			</div>
+
+			<div class="card step-panel active" id="step-otp">
+				<label>
+					<span data-i18n="mobile_number">Mobile Number</span>
+					<div class="input-with-mic">
+						<input id="mobile" type="tel" placeholder="10-digit number" maxlength="10" pattern="[0-9]{10}" required>
+						<button type="button" class="icon-btn" data-voice="mobile"><span class="material-icons">mic</span></button>
+					</div>
+				</label>
+				<div class="actions">
+					<button id="sendOtp" class="primary"><span class="material-icons">sms</span><span data-i18n="send_otp">Send OTP</span></button>
+				</div>
+				<div id="otpArea" class="otp-area" hidden>
+					<label>
+						<span data-i18n="enter_otp">Enter OTP</span>
+						<input id="otp" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+					</label>
+					<div class="actions">
+						<button id="verifyOtp" class="primary"><span class="material-icons">verified</span><span data-i18n="verify">Verify</span></button>
+						<button id="resendOtp" class="secondary"><span class="material-icons">refresh</span><span data-i18n="resend">Resend</span></button>
+					</div>
+					<div id="otpTimer" class="status"></div>
+				</div>
+			</div>
+
+			<div class="card step-panel" id="step-finger">
+				<p class="status"><span class="material-icons">fingerprint</span> <span data-i18n="finger_desc">Use device fingerprint or security key for quick verification.</span></p>
+				<div class="actions">
+					<button id="fingerStart" class="primary"><span class="material-icons">fingerprint</span><span data-i18n="finger_start">Verify Fingerprint</span></button>
+					<button id="fingerSkip" class="secondary"><span class="material-icons">skip_next</span><span data-i18n="skip">Skip</span></button>
+				</div>
+				<div id="fingerStatus" class="status"></div>
+			</div>
+
+			<div class="card step-panel" id="step-kyc">
+				<label>
+					<span data-i18n="full_name">Full Name</span>
+					<input id="fullName" type="text" placeholder="Your full name">
+				</label>
+				<label>
+					<span data-i18n="address">Address</span>
+					<textarea id="address" rows="3" placeholder="Door No, Street, Village, District, Pincode"></textarea>
+				</label>
+				<label>
+					<span data-i18n="alt_mobile">Alternate Mobile</span>
+					<input id="altMobile" type="tel" placeholder="10-digit number" maxlength="10" pattern="[0-9]{10}">
+				</label>
+				<label>
+					<span data-i18n="aadhaar_number">Aadhaar Number</span>
+					<input id="aadhaar" type="text" placeholder="XXXX XXXX XXXX" maxlength="14">
+				</label>
+				<label>
+					<span data-i18n="pan_number">PAN Number</span>
+					<input id="pan" type="text" placeholder="ABCDE1234F" maxlength="10">
+				</label>
+				<label>
+					<span data-i18n="upload_aadhaar">Upload Aadhaar Image</span>
+					<input id="aadhaarImg" type="file" accept="image/*" capture="environment">
+				</label>
+				<label>
+					<span data-i18n="upload_pan">Upload PAN Image</span>
+					<input id="panImg" type="file" accept="image/*" capture="environment">
+				</label>
+				<div class="sig-pad">
+					<span data-i18n="signature">Signature</span>
+					<canvas id="sigCanvas" width="320" height="120"></canvas>
+					<button id="sigClear" class="secondary small" type="button"><span class="material-icons">backspace</span> Clear</button>
+				</div>
+				<div id="kycOcrStatus" class="status"></div>
+				<div id="kycOcrResult" class="ocr-result" aria-live="polite"></div>
+				<div class="actions">
+					<button id="kycNext" class="primary"><span class="material-icons">arrow_forward</span><span data-i18n="next">Next</span></button>
+					<button id="kycBack" class="secondary"><span class="material-icons">arrow_back</span><span data-i18n="back">Back</span></button>
+				</div>
+			</div>
+
+			<div class="card step-panel" id="step-selfie">
+				<div class="camera">
+					<video id="selfieVideo" autoplay playsinline></video>
+					<canvas id="selfieCanvas" width="320" height="240" hidden></canvas>
+				</div>
+				<div class="actions">
+					<button id="startSelfie" class="secondary"><span class="material-icons">photo_camera</span><span data-i18n="start_camera">Start Camera</span></button>
+					<button id="captureSelfie" class="primary" disabled><span class="material-icons">camera</span><span data-i18n="capture">Capture</span></button>
+					<button id="selfieNext" class="primary" disabled><span class="material-icons">arrow_forward</span><span data-i18n="next">Next</span></button>
+					<button id="selfieBack" class="secondary"><span class="material-icons">arrow_back</span><span data-i18n="back">Back</span></button>
+				</div>
+			</div>
+
+			<div class="card step-panel" id="step-apply">
+				<h3 data-i18n="apply_title">Loan Application</h3>
+				<div class="progress"><div id="progressBar"></div></div>
+				<form id="loanForm" autocomplete="on">
+					<label>
+						<span data-i18n="loan_purpose">Loan Purpose</span>
+						<div class="input-with-mic">
+							<input id="purpose" type="text" placeholder="e.g., Seeds, Livestock" required>
+							<button type="button" class="icon-btn" data-voice="purpose"><span class="material-icons">mic</span></button>
+						</div>
+					</label>
+					<label>
+						<span data-i18n="loan_amount">Loan Amount (₹)</span>
+						<input id="amount" type="number" min="1000" step="500" placeholder="20000" required>
+					</label>
+					<label>
+						<span data-i18n="monthly_income">Monthly Income (₹)</span>
+						<input id="income" type="number" min="0" step="500" placeholder="12000" required>
+					</label>
+					<label>
+						<span data-i18n="repayment_season">Repayment Season (optional)</span>
+						<div class="input-with-mic">
+							<input id="season" type="text" placeholder="Harvest time, Festival sales, etc.">
+							<button type="button" class="icon-btn" data-voice="season"><span class="material-icons">mic</span></button>
+						</div>
+					</label>
+					<fieldset>
+						<legend data-i18n="alt_data">Alternative Data</legend>
+						<label class="switch"><input id="hasUpi" type="checkbox"><span></span><em>UPI transactions</em></label>
+						<label class="switch"><input id="hasRecharge" type="checkbox"><span></span><em>Mobile recharges</em></label>
+						<label class="switch"><input id="hasUtilities" type="checkbox"><span></span><em>Utility bill payments</em></label>
+					</fieldset>
+					<div class="actions">
+						<button type="button" id="saveDraft" class="secondary"><span class="material-icons">save</span><span data-i18n="save_draft">Save</span></button>
+						<button type="submit" class="primary"><span class="material-icons">send</span><span data-i18n="submit">Submit</span></button>
+					</div>
+				</form>
+			</div>
+		</section>
+
+		<section id="decision" class="panel">
+			<h2 data-i18n="decision_title">AI Decision</h2>
+			<div id="decisionCard" class="card">
+				<div class="score" id="riskScore">--</div>
+				<div id="decisionText">Awaiting application...</div>
+				<div class="emi" id="emiText"></div>
+				<div id="fraudText" class="fraud"></div>
+				<div class="img-row">
+					<span class="material-icons" aria-hidden="true">thumb_up</span>
+					<span class="material-icons" aria-hidden="true">shield</span>
+					<span class="material-icons" aria-hidden="true">insights</span>
+				</div>
+				<div id="localizedTips" class="tips"></div>
+				<div class="actions">
+					<button id="simulateDecision" class="primary"><span class="material-icons">bolt</span><span data-i18n="run_ai">Run AI</span></button>
+					<button id="exportSanction" class="secondary" disabled><span class="material-icons">download</span><span data-i18n="export_sanction">Export Sanction PDF</span></button>
+				</div>
+			</div>
+		</section>
+
+		<section id="repay" class="panel">
+			<h2 data-i18n="repay_title">Repayment Calendar</h2>
+			<div class="actions">
+				<label>
+					<span data-i18n="repay_mode">Repayment Mode</span>
+					<select id="repayMode">
+						<option value="monthly">Monthly</option>
+						<option value="biweekly">Bi-Weekly</option>
+						<option value="weekly">Weekly</option>
+					</select>
+				</label>
+				<button id="setReminders" class="secondary"><span class="material-icons">notifications_active</span><span data-i18n="set_reminders">Set Reminders</span></button>
+			</div>
+			<div class="repay-actions">
+				<div id="paidSummary" class="status">Paid: 0</div>
+				<button id="payNow" class="primary"><span class="material-icons">payments</span> Pay Now</button>
+			</div>
+			<div id="repayGrid" class="grid"></div>
+		</section>
+
+		<section id="info" class="panel">
+			<h2 data-i18n="app_info">App Info</h2>
+			<p class="status" data-i18n="app_info_desc">This app guides borrowers with voice, OCR, AI risk, and offline support.</p>
+			<div class="actions">
+				<button id="exportAppDetails" class="secondary"><span class="material-icons">picture_as_pdf</span><span data-i18n="export_details">Download Application Details</span></button>
+			</div>
+		</section>
+	</main>
+
+	<button id="assistant" class="assistant" title="Voice Assistant">
+		<span class="material-icons">record_voice_over</span>
+	</button>
+
+	<!-- AI Chat Modal -->
+	<div id="chatModal" class="chat-modal" hidden>
+		<div class="chat-header">
+			<strong data-i18n="assistant_title">AI Assistant</strong>
+			<button id="closeChat" class="icon-btn" type="button"><span class="material-icons">close</span></button>
+		</div>
+		<div id="chatBody" class="chat-body"></div>
+		<div class="chat-input">
+			<input id="chatText" type="text" placeholder="Ask about EMI, interest, steps...">
+			<button id="chatMic" class="icon-btn" type="button"><span class="material-icons">mic</span></button>
+			<button id="chatSend" class="primary" type="button"><span class="material-icons">send</span></button>
+		</div>
+	</div>
+
+	<div id="toasts" class="toasts" aria-live="polite"></div>
+
+	<script src="script.js" defer></script>
+</body>
+</html>
